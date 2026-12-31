@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Q&amp;A Studio — CiteVault RAG{% endblock %}
+{% block page_title %}Grounded Q&amp;A Studio{% endblock %}
+{% block page_subtitle %}Query documents using Hybrid BM25 + Dense LSA RRF with verifiable inline citations{% endblock %}
+
+{% block content %}
+{% if not active_col %}
+    <div class="cv-card p-5 text-center">
+        <h5 class="fw-bold">No Collections Yet</h5>
+        <a href="/documents" class="btn btn-cv-primary mt-2">Create a Knowledge Base</a>
+    </div>
+{% else %}
+<div class="cv-card p-4 mb-4">
+    <form id="ragQueryForm">
+        <div class="row g-2 align-items-end mb-3">
+            <div class="col-md-5">
+                <label class="form-label small fw-semibold mb-1">Knowledge Base Collection</label>
+                <select name="collection_id" class="form-select form-select-sm" onchange="window.location.href='/copilot?collection_id=' + this.value;">
+                    {% for c in collections %}
+                        <option value="{{ c.id }}" {% if c.id == active_col.id %}selected{% endif %}>{{ c.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold mb-1">Retrieval Mode</label>
+                <select name="mode" class="form-select form-select-sm">
+                    <option value="hybrid_rrf" selected>Hybrid RRF + Reranker (Recommended)</option>
+                    <option value="bm25">Sparse BM25 Okapi Only</option>
+                    <option value="dense">Dense LSA Vector Cosine Only</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Top-K Sources</label>
+                <select name="top_k" class="form-select form-select-sm">
+                    <option value="3">Top 3 chunks</option>
+                    <option value="5" selected>Top 5 chunks</option>
+                    <option value="8">Top 8 chunks</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="input-group mb-3">
+            <input type="text" id="ragQuestionInput" class="form-control form-control-lg fs-6"
+                   placeholder="Ask a question grounded in {{ docs_count }} document(s) ({{ chunks_count }} indexed chunks)..." required>
+            <button type="submit" class="btn btn-cv-primary px-4" id="ragAskBtn">
+                <i class="bi bi-send-fill me-1"></i>Ask CiteVault
+            </button>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <span class="small text-muted fw-semibold me-1">Try asking:</span>
+            {% for p in starter_prompts %}
+                <button type="button" class="prompt-chip" data-prompt="{{ p }}">{{ p[:52] }}{% if p|length > 52 %}...{% endif %}</button>
+            {% endfor %}
+        </div>
+    </form>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="cv-card p-4 h-100">
+            <h6 class="fw-bold mb-3"><i class="bi bi-chat-left-quote-fill me-2" style="color: var(--cv-teal);"></i>Synthesized Answer</h6>
+            <div id="ragAnswerPanel">
+                <div class="text-muted small py-5 text-center">
+                    <i class="bi bi-journal-text fs-1 d-block mb-2 opacity-50"></i>
+                    Submit a question above to run hybrid retrieval, grounding verification, and citation synthesis.<br>
+                    <span class="badge bg-light text-secondary border mt-2">Tip: try the "office cafeteria menu" chip to test the anti-hallucination abstention guardrail!</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="cv-card p-4 h-100">
+            <h6 class="fw-bold mb-3"><i class="bi bi-file-earmark-check-fill text-primary me-2"></i>Retrieved Evidence Inspector</h6>
+            <div id="ragSourcesPanel" style="max-height: 460px; overflow-y: auto;">
+                <div class="text-muted small py-5 text-center">
+                    Ranked source chunks with transparent BM25, Dense Cosine, RRF, and Rerank scores will appear here.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Queries Strip -->
+<div class="cv-card overflow-hidden">
+    <div class="p-3 px-4 border-bottom d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0">Recent Workspace Queries</h6>
+        <a href="/history" class="small fw-semibold text-decoration-none">Full History</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm mb-0 small align-middle">
+            <thead class="table-light"><tr><th class="ps-3">Question</th><th>Mode</th><th>Grounding</th><th>Latency</th><th>Status</th></tr></thead>
+            <tbody>
+                {% for q in recent_queries %}
+                <tr>
+                    <td class="ps-3 fw-medium">{{ q.question }}</td>
+                    <td class="mono">{{ q.retrieval_mode }}</td>
+                    <td><strong>{{ q.grounding_score }}%</strong></td>
+                    <td class="mono text-muted">{{ q.latency_ms }} ms</td>
+                    <td>
+                        {% if q.abstained %}<span class="badge bg-warning-subtle text-warning-emphasis">Abstained</span>
+                        {% else %}<span class="badge bg-success-subtle text-success">Cited</span>{% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" class="text-center text-muted py-3">No queries yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

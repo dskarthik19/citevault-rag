@@ -1,0 +1,17 @@
+1. API Gateway & Traffic Management
+All external client traffic enters through the edge API Gateway enforcing TLS 1.3 encryption, per-tenant token-bucket rate limiting (default 120 requests per minute), and structured JSON access logging. Internal service-to-service communication uses mutual TLS (mTLS) authenticated via short-lived X.509 certificates rotated automatically every 24 hours.
+
+2. Caching & Redis Strategy
+Frequently read catalog and profile responses are cached in a clustered Redis deployment with a default TTL of 300 seconds and jittered expiration to prevent cache stampedes. Write-through invalidation clears affected keys synchronously when primary PostgreSQL records update.
+
+3. Asynchronous Task Processing
+Long-running exports, PDF generation, and webhook deliveries execute asynchronously via durable message queues with exponential backoff retries (maximum 5 attempts). Messages failing all retry attempts route automatically to a dead-letter queue monitored by SRE alerts for manual replay.
+
+4. Observability & SLO Targets
+Core checkout and authentication endpoints carry a 99.95% monthly availability SLO and a P95 latency budget of 250 milliseconds. Distributed traces propagate W3C traceparent headers across HTTP and worker boundaries into OpenTelemetry collectors, enabling rapid bottleneck isolation during regressions.
+
+5. Disaster Recovery & Backups
+Primary PostgreSQL clusters stream continuous WAL archives to geographically replicated object storage. Automated daily snapshots are retained for 35 days with quarterly restoration drills verifying a Recovery Point Objective (RPO) under 5 minutes and a Recovery Time Objective (RTO) under 30 minutes.
+
+6. Kubernetes Scaling Policy
+Production workloads deploy across three availability zones with PodDisruptionBudgets preserving at least 75% replica availability during node maintenance. Horizontal Pod Autoscalers target 65% average CPU utilization with a minimum of three replicas for customer-facing services and a 180-second scale-down stabilization window.

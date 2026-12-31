@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block layout_mode %}public{% endblock %}
+{% block title %}Register — CiteVault RAG{% endblock %}
+
+{% block public_content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+            <div class="cv-card p-4 p-lg-5 shadow-sm">
+                <h4 class="fw-bold mb-1">Create Workspace</h4>
+                <p class="text-muted small mb-4">Build your own searchable knowledge base.</p>
+                <form method="post" action="/register">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Full Name</label>
+                        <input type="text" name="full_name" value="{{ form.full_name or '' }}" class="form-control" minlength="2" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Email</label>
+                        <input type="email" name="email" value="{{ form.email or '' }}" class="form-control" required>
+                    </div>
+                    <div class="row g-2 mb-4">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">Password</label>
+                            <input type="password" name="password" class="form-control" minlength="8" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">Confirm</label>
+                            <input type="password" name="confirm_password" class="form-control" minlength="8" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-cv-primary w-100 py-2">Create Workspace</button>
+                </form>
+                <p class="text-center small text-muted mt-3 mb-0">Have an account? <a href="/login">Sign in</a></p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

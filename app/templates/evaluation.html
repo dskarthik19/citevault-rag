@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}RAG Evaluation Lab — CiteVault RAG{% endblock %}
+{% block page_title %}RAG Retrieval &amp; Guardrail Evaluation Lab{% endblock %}
+{% block page_subtitle %}Head-to-head benchmark comparing BM25 Only, Dense LSA Vector, and Hybrid RRF + Reranker{% endblock %}
+
+{% block content %}
+{% if active_col %}
+<div class="cv-card p-3 p-md-4 mb-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+    <div class="d-flex align-items-center gap-3 flex-wrap">
+        <select class="form-select form-select-sm w-auto" onchange="window.location.href='/evaluation?collection_id=' + this.value;">
+            {% for c in collections %}<option value="{{ c.id }}" {% if c.id == active_col.id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+        </select>
+        <small class="text-muted"><strong>{{ cases|length }}</strong> labeled gold test case(s) configured</small>
+    </div>
+    <form method="post" action="/evaluation/run">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="collection_id" value="{{ active_col.id }}">
+        <button type="submit" class="btn btn-cv-primary"><i class="bi bi-play-circle-fill me-1"></i>Run 3-Mode Benchmark</button>
+    </form>
+</div>
+
+<!-- Chart & Leaderboard -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="cv-card p-4 h-100">
+            <h6 class="fw-bold mb-1">Retrieval Quality Comparison (%)</h6>
+            <small class="text-muted d-block mb-3">Higher is better across Hit@1, Hit@3, MRR, NDCG@5 &amp; Abstention Accuracy</small>
+            <div class="chart-box">
+                <canvas id="evalBenchmarkChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="cv-card p-4 h-100">
+            <h6 class="fw-bold mb-3">Latest Benchmark Leaderboard</h6>
+            <div class="table-responsive">
+                <table class="table table-sm small mb-0">
+                    <thead class="table-light">
+                        <tr><th>Mode</th><th>Hit@1</th><th>Hit@3</th><th>MRR</th><th>NDCG@5</th><th>Abstain</th><th>ms</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for r in latest_runs %}
+                        <tr>
+                            <td class="fw-bold mono">{{ r.mode }}</td>
+                            <td>{{ "%.1f"|format(r.hit_at_1 * 100) }}%</td>
+                            <td>{{ "%.1f"|format(r.hit_at_3 * 100) }}%</td>
+                            <td class="text-primary fw-bold">{{ "%.3f"|format(r.mrr) }}</td>
+                            <td>{{ "%.3f"|format(r.ndcg_at_5) }}</td>
+                            <td class="text-success fw-bold">{{ "%.0f"|format(r.abstention_accuracy * 100) }}%</td>
+                            <td class="mono text-muted">{{ r.avg_latency_ms }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="7" class="text-center text-muted py-4">No benchmark runs yet. Click "Run 3-Mode Benchmark".</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Custom Eval Case + Per-Case Breakdown -->
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="cv-card p-4">
+            <h6 class="fw-bold mb-3">Add Gold Evaluation Case</h6>
+            <form method="post" action="/evaluation/cases">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="collection_id" value="{{ active_col.id }}">
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold mb-1">Test Question</label>
+                    <textarea name="question" rows="2" class="form-control form-control-sm" required></textarea>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold mb-1">Expected Document</label>
+                    <select name="expected_doc_filename" class="form-select form-select-sm">
+                        <option value="">Any / Unanswerable</option>
+                        {% for d in docs %}<option value="{{ d.filename }}">{{ d.filename }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold mb-1">Expected Keywords (comma-separated)</label>
+                    <input type="text" name="expected_keywords" class="form-control form-control-sm" placeholder="TLS 1.3, 120 requests">
+                </div>
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" name="is_unanswerable" id="unansCheck">
+                    <label class="form-check-label small" for="unansCheck">Unanswerable trap (expects abstention)</label>
+                </div>
+                <button type="submit" class="btn btn-outline-primary btn-sm w-100">Add Test Case</button>
+            </form>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="cv-card overflow-hidden">
+            <div class="p-3 border-bottom"><h6 class="fw-bold mb-0">Hybrid RRF Per-Question Trace</h6></div>
+            <div class="table-responsive">
+                <table class="table table-sm small mb-0">
+                    <thead class="table-light"><tr><th class="ps-3">Question</th><th>Type</th><th>Rank / Result</th><th>Top Doc</th></tr></thead>
+                    <tbody>
+                        {% for item in hybrid_details %}
+                        <tr>
+                            <td class="ps-3">{{ item.question }}</td>
+                            <td><span class="badge {% if item.type == 'unanswerable' %}bg-warning-subtle text-warning-emphasis{% else %}bg-light text-dark border{% endif %}">{{ item.type }}</span></td>
+                            <td>
+                                {% if item.passed %}
+                                    <span class="badge bg-success-subtle text-success">{% if item.type == 'unanswerable' %}Abstained ✓{% else %}Rank #{{ item.rank }} ✓{% endif %}</span>
+                                {% else %}
+                                    <span class="badge bg-danger-subtle text-danger">{% if item.type == 'unanswerable' %}Hallucinated{% else %}Miss{% endif %}</span>
+                                {% endif %}
+                            </td>
+                            <td class="mono text-muted" style="font-size: 0.72rem;">{{ item.top_doc or '-' }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="4" class="text-center text-muted py-4">Run benchmark to inspect per-question results.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        initEvalChart({{ latest_runs|tojson }});
+    });
+</script>
+{% endblock %}

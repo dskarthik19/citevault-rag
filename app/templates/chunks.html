@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Chunks — {{ doc.filename }}{% endblock %}
+{% block page_title %}Chunks: {{ doc.filename }}{% endblock %}
+{% block page_subtitle %}{{ doc.collection.name }} &bull; {{ doc.page_count }} page(s) &bull; {{ doc.chunk_count }} indexed chunks{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+    <a href="/documents?collection_id={{ doc.collection_id }}" class="btn btn-sm btn-light border"><i class="bi bi-arrow-left me-1"></i>Back to Knowledge Base</a>
+</div>
+<div class="vstack gap-3">
+    {% for ch in chunks %}
+    <div class="source-card">
+        <div class="d-flex justify-content-between align-items-center mb-1 small">
+            <div>
+                <span class="badge bg-dark me-1">Chunk #{{ ch.chunk_index }}</span>
+                <span class="badge bg-light text-dark border me-1">Page {{ ch.page_number }}</span>
+                <strong style="color: var(--cv-teal);">{{ ch.section_heading or 'Section' }}</strong>
+            </div>
+            <span class="text-muted mono">{{ ch.word_count }} words</span>
+        </div>
+        <p class="small text-secondary mb-0">{{ ch.text }}</p>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

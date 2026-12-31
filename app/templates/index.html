@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block layout_mode %}public{% endblock %}
+{% block title %}CiteVault RAG — Local Hybrid Retrieval &amp; Grounded Citations{% endblock %}
+
+{% block public_content %}
+<section class="cv-hero">
+    <div class="container">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-6">
+                <span class="badge rounded-pill px-3 py-2 mb-3 fw-semibold" style="background: var(--cv-teal-soft); color: var(--cv-teal); border: 1px solid #99f6e4;">
+                    BM25 Okapi &bull; LSA Vector Search &bull; RRF &bull; Evaluation Suite
+                </span>
+                <h1 class="display-5 fw-bold mb-3" style="line-height: 1.15;">
+                    Ask Your Documents. <span style="color: var(--cv-teal);">Verify Every Citation.</span>
+                </h1>
+                <p class="lead text-secondary mb-4" style="font-size: 1.06rem;">
+                    A 100% local, zero-API-key Retrieval-Augmented Generation platform that fuses sparse BM25 and dense semantic
+                    embeddings via Reciprocal Rank Fusion, enforces abstention guardrails against hallucinations, and benchmarks
+                    <strong>Hit@K, MRR, and NDCG@5</strong> transparently.
+                </p>
+                <div class="d-flex flex-wrap gap-3 mb-4">
+                    <a href="/login" class="btn btn-cv-primary btn-lg px-4"><i class="bi bi-play-fill me-1"></i>Launch Q&amp;A Demo</a>
+                    <a href="/docs" target="_blank" class="btn btn-outline-secondary btn-lg px-4">OpenAPI Docs</a>
+                </div>
+                <div class="row g-3 pt-2 small">
+                    <div class="col-4">
+                        <div class="h5 fw-bold mb-0">{{ docs_count }} / {{ chunks_count }}</div>
+                        <div class="text-muted">Docs / Chunks</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="h5 fw-bold mb-0" style="color: var(--cv-teal);">{{ "%.0f"|format((best_run.hit_at_3 * 100) if best_run else 0) }}%</div>
+                        <div class="text-muted">Hybrid Hit@3</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="h5 fw-bold text-primary mb-0">{{ "%.0f"|format((best_run.abstention_accuracy * 100) if best_run else 0) }}%</div>
+                        <div class="text-muted">Trap Abstention</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6 text-center">
+                <img src="/static/images/hero-rag.svg" alt="CiteVault Hybrid RAG Architecture" class="img-fluid rounded-4 shadow-sm">
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="py-5">
+    <div class="container">
+        <div class="row g-4">
+            {% set feats = [
+                ("bi-layers-fill", "Page & Section Chunking", "Ingests PDF, DOCX, Markdown, and TXT with SHA-256 deduplication and preserves exact page numbers and headings for verifiable citations."),
+                ("bi-intersect", "Hybrid BM25 + Dense LSA", "Combines from-scratch BM25 Okapi with TF-IDF + TruncatedSVD semantic vectors via Reciprocal Rank Fusion (k=60) and cross-feature reranking."),
+                ("bi-shield-check", "Grounding & Abstention", "Scores answer faithfulness token-by-token and refuses to hallucinate when retrieval confidence falls below threshold on out-of-domain queries."),
+                ("bi-graph-up", "Quantitative RAG Eval Lab", "Benchmarks BM25 Only vs. Dense Only vs. Hybrid RRF side-by-side on Hit@1, Hit@3, Hit@5, MRR, NDCG@5, latency, and unanswerable trap accuracy.")
+            ] %}
+            {% for icon, title, desc in feats %}
+            <div class="col-md-6 col-lg-3">
+                <div class="cv-card p-4 h-100">
+                    <div class="mb-3 fs-3" style="color: var(--cv-teal);"><i class="bi {{ icon }}"></i></div>
+                    <h6 class="fw-bold mb-2">{{ title }}</h6>
+                    <p class="small text-secondary mb-0">{{ desc }}</p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}

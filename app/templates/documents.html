@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Knowledge Base — CiteVault RAG{% endblock %}
+{% block page_title %}Knowledge Base &amp; Document Ingestion{% endblock %}
+{% block page_subtitle %}Upload PDF, DOCX, Markdown, or TXT files with SHA-256 deduplication and page-aware chunking{% endblock %}
+
+{% block content %}
+<div class="row g-4 mb-4">
+    <div class="col-lg-5">
+        <div class="cv-card p-4 h-100">
+            <h6 class="fw-bold mb-3">Collections</h6>
+            <div class="vstack gap-2 mb-3">
+                {% for c in collections %}
+                <a href="/documents?collection_id={{ c.id }}" class="p-2 px-3 rounded-3 border text-decoration-none d-flex justify-content-between align-items-center {% if active_col and c.id == active_col.id %}bg-light border-primary fw-semibold text-primary{% else %}text-dark{% endif %}">
+                    <span><i class="bi bi-folder-fill me-2"></i>{{ c.name }}</span>
+                    <i class="bi bi-chevron-right small"></i>
+                </a>
+                {% endfor %}
+            </div>
+            <form method="post" action="/collections" class="border-top pt-3">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <label class="form-label small fw-semibold mb-1">New Collection</label>
+                <div class="input-group input-group-sm">
+                    <input type="text" name="name" class="form-control" placeholder="e.g., Research Papers" required>
+                    <button type="submit" class="btn btn-outline-primary">Create</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="cv-card p-4 h-100">
+            <h6 class="fw-bold mb-1">Upload Document to <span style="color: var(--cv-teal);">{{ active_col.name if active_col else 'Collection' }}</span></h6>
+            <p class="small text-muted mb-3">Supported formats: <strong>.pdf, .docx, .md, .txt</strong> (max 10 MB). Duplicate content is automatically skipped via SHA-256 hash check.</p>
+            {% if active_col %}
+            <form method="post" action="/documents/upload" enctype="multipart/form-data">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="collection_id" value="{{ active_col.id }}">
+                <div class="mb-3">
+                    <input type="file" name="doc_file" accept=".pdf,.docx,.md,.txt" class="form-control" required>
+                </div>
+                <button type="submit" class="btn btn-cv-primary">
+                    <i class="bi bi-cloud-arrow-up me-1"></i>Parse, Chunk &amp; Index Document
+                </button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="cv-card overflow-hidden">
+    <div class="p-3 px-4 border-bottom d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0">Indexed Documents ({{ docs|length }})</h6>
+        {% if active_col %}<a href="/copilot?collection_id={{ active_col.id }}" class="btn btn-sm btn-outline-primary">Query Collection</a>{% endif %}
+    </div>
+    <div class="table-responsive">
+        <table class="table mb-0 small align-middle">
+            <thead class="table-light">
+                <tr><th class="ps-3">Filename</th><th>Type</th><th>Pages</th><th>Words</th><th>Chunks</th><th>SHA-256</th><th class="text-end pe-3">Actions</th></tr>
+            </thead>
+            <tbody>
+                {% for d in docs %}
+                <tr>
+                    <td class="ps-3 fw-semibold">{{ d.filename }}</td>
+                    <td><span class="badge bg-light text-dark border text-uppercase">{{ d.file_type }}</span></td>
+                    <td>{{ d.page_count }}</td>
+                    <td>{{ d.word_count }}</td>
+                    <td><strong>{{ d.chunk_count }}</strong></td>
+                    <td class="mono text-muted" style="font-size: 0.72rem;">{{ d.content_hash[:12] }}...</td>
+                    <td class="text-end pe-3">
+                        <a href="/documents/{{ d.id }}/chunks" class="btn btn-sm btn-outline-secondary">Inspect Chunks</a>
+                        <form method="post" action="/documents/{{ d.id }}/delete" class="d-inline" data-confirm="Delete '{{ d.filename }}' and rebuild the hybrid index?">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                            <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="text-center text-muted py-4">No documents indexed in this collection yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Query History — CiteVault RAG{% endblock %}
+{% block page_title %}Query &amp; Grounding Audit Log{% endblock %}
+{% block page_subtitle %}Track latency, retrieval modes, faithfulness scores, abstentions, and user feedback{% endblock %}
+
+{% block content %}
+<div class="cv-card overflow-hidden">
+    <div class="table-responsive">
+        <table class="table mb-0 small align-middle">
+            <thead class="table-light">
+                <tr><th class="ps-3">Question &amp; Answer Preview</th><th>Collection</th><th>Mode</th><th>Grounding</th><th>Latency</th><th>Feedback</th><th>Time</th></tr>
+            </thead>
+            <tbody>
+                {% for q in queries %}
+                <tr>
+                    <td class="ps-3" style="max-width: 440px;">
+                        <div class="fw-semibold text-dark">{{ q.question }}</div>
+                        <div class="text-muted text-truncate">{{ q.answer }}</div>
+                    </td>
+                    <td>{{ q.collection.name }}</td>
+                    <td class="mono">{{ q.retrieval_mode }}</td>
+                    <td>
+                        {% if q.abstained %}<span class="badge bg-warning-subtle text-warning-emphasis">Abstained</span>
+                        {% else %}<strong class="text-success">{{ q.grounding_score }}%</strong>{% endif %}
+                    </td>
+                    <td class="mono">{{ q.latency_ms }} ms</td>
+                    <td>
+                        {% if q.feedback == 1 %}<span class="badge bg-success-subtle text-success"><i class="bi bi-hand-thumbs-up-fill"></i></span>
+                        {% elif q.feedback == -1 %}<span class="badge bg-danger-subtle text-danger"><i class="bi bi-hand-thumbs-down-fill"></i></span>
+                        {% else %}<span class="text-muted">—</span>{% endif %}
+                    </td>
+                    <td class="text-muted text-nowrap">{{ q.created_at.strftime('%b %d %H:%M') }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="text-center text-muted py-4">No queries recorded yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
